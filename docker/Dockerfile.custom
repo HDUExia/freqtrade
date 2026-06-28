@@ -1,11 +1,16 @@
-FROM freqtradeorg/freqtrade:develop
+FROM freqtradeorg/freqtrade:stable
 
-# Switch user to root if you must install something from apt
-# Don't forget to switch the user back below!
-# USER root
+# Switch to root for installation
+USER root
 
-# The below dependency - pyti - serves as an example. Please use whatever you need!
-RUN pip install --user pyti
+# Install PAQuant
+COPY PAQuant /PAQuant
+RUN chown -R root:root /PAQuant && \
+    pip install -e /PAQuant && \
+    chmod -R 777 /PAQuant/assets  # allow runtime config writes
 
-# Switch back to user (only if you required root above)
-# USER ftuser
+# Default config path (can be overridden by env var)
+ENV PAQUANT_CONFIG_PATH=/PAQuant/assets/pa_config.json
+
+# Switch back to non-root user
+USER ftuser

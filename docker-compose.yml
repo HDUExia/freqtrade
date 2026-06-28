@@ -36,11 +36,34 @@ services:
       - "127.0.0.1:8080:8080"
     # Default command used when running `docker compose up`
     command: >
-      webserver
+      trade
       --logfile /freqtrade/user_data/logs/freqtrade.log
       --config /freqtrade/user_data/config.json
       --strategy PA_Wedge
-    # --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
+      --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
+
+  # UI: docker compose --profile manual up -d webserver
+  webserver:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: "./docker/Dockerfile.custom"
+    environment:
+      - HTTP_PROXY=http://host.docker.internal:7892
+      - HTTPS_PROXY=http://host.docker.internal:7892
+      - PAQUANT_CONFIG_PATH=/PAQuant/assets/pa_config.json
+    restart: unless-stopped
+    container_name: freqtrade-webserver
+    volumes:
+      - "./user_data:/freqtrade/user_data"
+      - "./PAQuant:/PAQuant"
+    ports:
+      - "127.0.0.1:8081:8080"
+    command: >
+      webserver
+      --logfile /freqtrade/user_data/logs/webserver.log
+      --config /freqtrade/user_data/config.json
+      --config /freqtrade/user_data/config_backtest.json
 
   # 回测: docker compose run --rm backtest
   backtest:
