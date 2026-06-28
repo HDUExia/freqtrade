@@ -1,8 +1,10 @@
 ---
 services:
   freqtrade:
-    image: freqtradeorg/freqtrade:stable
-    # image: freqtradeorg/freqtrade:develop
+    build:
+      context: .
+      dockerfile: "./docker/Dockerfile.custom"
+    # image: freqtradeorg/freqtrade:stable
     # Use plotting image
     # image: freqtradeorg/freqtrade:develop_plot
     # # Enable GPU Image and GPU Resources (only relevant for freqAI)
@@ -14,14 +16,19 @@ services:
     #         - driver: nvidia
     #           count: 1
     #           capabilities: [gpu]
-    # Build step - only needed when additional dependencies are needed
+    # # Build step - only needed when additional dependencies are needed
     # build:
     #   context: .
     #   dockerfile: "./docker/Dockerfile.custom"
+    environment:
+      - HTTP_PROXY=http://host.docker.internal:7892
+      - HTTPS_PROXY=http://host.docker.internal:7892
+      - PAQUANT_CONFIG_PATH=/PAQuant/assets/pa_config.json
     restart: unless-stopped
     container_name: freqtrade
     volumes:
       - "./user_data:/freqtrade/user_data"
+      - "./PAQuant:/PAQuant"
     # Expose api on port 8080 (localhost only)
     # Please read the https://www.freqtrade.io/en/stable/rest-api/ documentation
     # for more information.
@@ -29,8 +36,30 @@ services:
       - "127.0.0.1:8080:8080"
     # Default command used when running `docker compose up`
     command: >
-      trade
+      webserver
       --logfile /freqtrade/user_data/logs/freqtrade.log
-      --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
       --config /freqtrade/user_data/config.json
-      --strategy SampleStrategy
+      --strategy PA_Wedge
+    # --db-url sqlite:////freqtrade/user_data/tradesv3.sqlite
+
+  # 回测: docker compose run --rm backtest
+  backtest:
+    profiles: ["manual"]
+    build:
+      context: .
+      dockerfile: "./docker/Dockerfile.custom"
+    environment:
+      - HTTP_PROXY=http://host.docker.internal:7892
+      - HTTPS_PROXY=http://host.docker.internal:7892
+      - PAQUANT_CONFIG_PATH=/PAQuant/assets/pa_config.json
+    container_name: freqtrade-backtest
+    volumes:
+      - "./user_data:/freqtrade/user_data"
+      - "./PAQuant:/PAQuant"
+    command: >
+      backtesting
+      --logfile /freqtrade/user_data/logs/backtest.log
+      --config /freqtrade/user_data/config.json
+      --config /freqtrade/user_data/config_backtest.json
+      --strategy PA_Wedge
+      --timerange 20250101-20260627
